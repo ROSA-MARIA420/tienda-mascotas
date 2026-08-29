@@ -51,6 +51,7 @@ export default async function handler(req, res) {
       const items = normalizeCjProducts(data && data.content && data.content[0] && data.content[0].productList);
       result[cat] = items.length > 0 ? items : (FALLBACK[pet][cat] || []);
     } catch (err) {
+    console.error("Error CJ:", err.message); 
       // Si CJ falla (sin API key configurada aún, límite de peticiones, etc.)
       // usamos el catálogo de respaldo para que la tienda no se rompa.
       result[cat] = FALLBACK[pet][cat] || [];
