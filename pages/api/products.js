@@ -27,6 +27,33 @@ function normalizeCjProducts(rawList) {
   }));
 }
 
+// Traduce un texto de inglés a español usando un servicio gratuito.
+// Si algo falla, devuelve el texto original (para que la tienda nunca se rompa).
+async function translateText(text) {
+  if (!text) return text;
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|es`;
+    const response = await fetch(url);
+    const data = await response.json();
+    const translated = data && data.responseData && data.responseData.translatedText;
+    if (!translated || translated.toUpperCase().includes("MYMEMORY WARNING")) {
+      return text;
+    }
+    return translated;
+  } catch (e) {
+    return text;
+  }
+}
+
+async function translateProducts(items) {
+  return Promise.all(
+    items.map(async (item) => ({
+      ...item,
+      name: await translateText(item.name),
+    }))
+  );
+}
+
 export default async function handler(req, res) {
   const { pet, category } = req.query;
 
@@ -48,10 +75,15 @@ export default async function handler(req, res) {
 
     try {
       const data = await searchProducts({ keyword, size: 6 });
-      const items = normalizeCjProducts(data && data.content && data.content[0] && data.content[0].productList);
-      result[cat] = items.length > 0 ? items : (FALLBACK[pet][cat] || []);
+      const rawItems = normalizeCjProducts(data && data.content && data.content[0] && data.content[0].productList);
+
+      if (rawItems.length > 0) {
+        result[cat] = await translateProducts(rawItems);
+      } else {
+        result[cat] = FALLBACK[pet][cat] || [];
+      }
     } catch (err) {
-    console.error("Error CJ:", err.message); 
+      console.error("Error CJ:", err.message);
       // Si CJ falla (sin API key configurada aún, límite de peticiones, etc.)
       // usamos el catálogo de respaldo para que la tienda no se rompa.
       result[cat] = FALLBACK[pet][cat] || [];
