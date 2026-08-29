@@ -27,7 +27,7 @@ function normalizeCjProducts(rawList) {
   }));
 }
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   const { pet, category } = req.query;
 
   if (!pet || !PET_VALID(pet)) {
@@ -58,7 +58,7 @@ module.exports = async function handler(req, res) {
   }
 
   res.status(200).json({ pet, categories: result });
-};
+}
 
 function PET_VALID(pet) {
   return pet === "gato" || pet === "perro";
